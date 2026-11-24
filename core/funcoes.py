@@ -24,6 +24,12 @@ def AlterarSenhasVotacao(ODB=None):
     QUERY = ajustar_query(QUERY, "{senhacriptografada}", SENHAVT)
     executar_query(Connection, QUERY)
 
+def RegistrarFrequenciaDosVereadores(ODB=None):
+    UPDATE = str(carregar_sql('sql/INSERT-FREQUENCIA-POLITICOS.sql'))
+    QUERY = ajustar_query(UPDATE, "{DB}", ODB)
+    QUERY = ajustar_query(QUERY, "{senhacriptografada}", SENHAVT)
+    executar_query(Connection, QUERY)
+
 def LimtarImportacao(TIPOIMPORTACAO, ODB=None):
 
     DELETE = str(carregar_sql('sql/DELETE-PERMISSOES.sql'))

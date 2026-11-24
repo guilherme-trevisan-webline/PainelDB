@@ -1,4 +1,4 @@
-from core.funcoes import AlterarSenhasVotacao, AjustarLinkPageFlip, AlterarStatusSessao, ClonarBanco, ClonarTabela, GerarDump, LimtarImportacao
+from core.funcoes import AlterarSenhasVotacao, AjustarLinkPageFlip, AlterarStatusSessao, ClonarBanco, ClonarTabela, GerarDump, LimtarImportacao, RegistrarFrequenciaDosVereadores
 from core.Validacoes import banco_nao_existe, bancos_iguais, bancos_nao_digitados, banco_nao_digitado, tabela_nao_existe, pasta_invalida, nao_tem_permissoes, ja_importou_uma_sessao
 from core.configuracoes import Connection
 from utils import Style
@@ -85,11 +85,27 @@ def REDEFINIR_SENHA_VOTACAO(ODB=None):
                 break
             else:
                 AlterarSenhasVotacao(DB)
-                print(atc('\n Query executada com sucesso!, "Senhas alteradas para 123"!',"GREEN","SIM"))
+                print(atc('\n Query executada com sucesso!, Senhas alteradas para "123"!',"GREEN","SIM"))
+                pause()
+                break
+
+def PREENCHER_REGISTRO_FREQUENCIA(ODB=None):
+    if not ODB:
+        while True:
+            DB = input(atc("\n Informe o nome do banco: ", "YELLOW", "SIM"))
+            if banco_nao_digitado(DB):
+                break
+            if banco_nao_existe(DB):
+                break
+            if not ja_importou_uma_sessao(str(DB)):
+                break
+            else:
+                RegistrarFrequenciaDosVereadores(DB)
+                print(atc('\n Query executada com sucesso!, Todos os vereadores estão presentes!',"GREEN","SIM"))
                 pause()
                 break
     else:
-        AlterarSenhasVotacao(ODB)
+        RegistrarFrequenciaDosVereadores(ODB)
 
 
 def RESETAR_PAGEFLIP(ODB=None):
@@ -102,7 +118,7 @@ def RESETAR_PAGEFLIP(ODB=None):
                 break
             else:
                 AjustarLinkPageFlip(DB)
-                print(atc('\n Query executada com sucesso!, "Senhas alteradas para 123"!',"GREEN","SIM"))
+                print(atc('\n Query executada com sucesso!, Link do PageFlip setado pro ".32"!',"GREEN","SIM"))
                 pause()
                 break
     else:
@@ -116,12 +132,15 @@ def PAINEL_VOTACAO(servidor):
         print()
         print(centraliza(" PAINEL VOTAÇÃO (DEFINA OQUE DESEJA) ", "="))
         print(atc("", "CYAN", "SIM"))
-        print(centraliza("Redefinir senhas dos vereadores       DIGITE...           [1]", " "))
-        print(centraliza("Redefinir Config PageFlip             DIGITE...           [2]", " "))
-        print(centraliza("Alterar status da sessão              DIGITE...           [3]", " "))
-        print(centraliza("Limitar importação                    DIGITE...           [4]", " "))
+        print(centraliza("Redefinir Config PageFlip             DIGITE...           [1]", " "))
+        print(centraliza("Limitar importação                    DIGITE...           [2]", " "))
         print(atc('',"CYAN", 'NAO'))
-        print(atc(centraliza("Ajustar por completo                  DIGITE...           [5]", " "), "CYAN", 'NAO'))
+        print(centraliza("Alterar status da sessão              DIGITE...           [3]", " "))
+        print(centraliza("Redefinir senhas dos vereadores       DIGITE...           [4]", " "))
+        print(centraliza("Preencher registro de frequencias     DIGITE...           [5]", " "))
+        print(atc('',"YELLOW", 'NAO'))
+
+        print(centraliza("Ajustar por completo                  DIGITE...           [6]", " "))
         print(atc("", "BLACK", "SIM"))
         print(centraliza("Voltar ao painel                      DIGITE...           [X]", " "))
         print(atc("", "CYAN", "SIM"))
@@ -130,14 +149,16 @@ def PAINEL_VOTACAO(servidor):
         resposta = input("> ")
         match str(resposta).strip().lower():
             case "1":
-                REDEFINIR_SENHA_VOTACAO()
-            case "2":
                 RESETAR_PAGEFLIP()
+            case "2":
+                LIMITAR_IMPORTACAO_POR_GRUPO()
             case "3":
                 ALTERAR_STATUS_SESSAO()
             case "4":
-                LIMITAR_IMPORTACAO_POR_GRUPO()
+                REDEFINIR_SENHA_VOTACAO()
             case "5":
+                PREENCHER_REGISTRO_FREQUENCIA()
+            case "6":
                 DB = input(atc("\n Digite o nome do banco: ", "YELLOW", "SIM"))
                 if banco_nao_digitado(str(DB)):
                     pass
