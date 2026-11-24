@@ -1,7 +1,24 @@
-from Style import alert, alterar_cor as atc
+from utils.Style import alert, alterar_cor as atc
 from core.Functions import Connection
 import os, re, mysql.connector as mysql
 
+def ja_importou_uma_sessao(DB):
+    conexao = mysql.connect(**Connection)
+    cursor = conexao.cursor()
+    try:
+        query = f"SELECT count(*) FROM {DB}.sessoes;"
+        cursor.execute(query)
+        resultado = cursor.fetchone()[0]
+    except Exception as erro:
+        print(f"\nErro na execução da validacao: {erro}\n")
+        return False
+    if resultado == '1' or resultado == 1:
+        return True
+    else:
+        alert(
+            f'Opa!, voce deve importar uma sessão antes disso.'
+        )
+        return False
 
 def tem_permissao(grants, permissao):
     permissao = permissao.upper().strip()
@@ -16,7 +33,7 @@ def tem_permissao(grants, permissao):
             return True
     return False
 
-def NaoTemPermissoes(permissoes_necessarias):
+def nao_tem_permissoes(permissoes_necessarias):
     conexao = mysql.connect(**Connection)
     cursor = conexao.cursor()
     try:

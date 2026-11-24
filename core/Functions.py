@@ -1,8 +1,7 @@
 from core.Sql import carregar_sql, executar_query, ajustar_query
 from core.Config import Connection, SENHAVT, LINKPAGE
-import subprocess
-import os
-import Style
+from utils import Style
+import subprocess, os
 
 atc = Style.alterar_cor
 pause = Style.pause
@@ -21,9 +20,26 @@ def AlterarStatusSessao(ODB=None):
 
 def AlterarSenhasVotacao(ODB=None):
     UPDATE = str(carregar_sql('sql/UPDATE-SENHA-POLITICOS.sql'))
-    QUERY2 = ajustar_query(UPDATE, "{DB}", ODB)
-    QUERY2 = ajustar_query(QUERY2, "{senhacriptografada}", SENHAVT)
+    QUERY = ajustar_query(UPDATE, "{DB}", ODB)
+    QUERY = ajustar_query(QUERY, "{senhacriptografada}", SENHAVT)
+    executar_query(Connection, QUERY)
+
+def LimtarImportacao(TIPOIMPORTACAO, ODB=None):
+
+    DELETE = str(carregar_sql('sql/DELETE-PERMISSOES.sql'))
+    QUERY1 = ajustar_query(DELETE, "{DB}", ODB)
+
+    INSERT = str(carregar_sql('sql/INSERT-PERMISSOES.sql'))
+    QUERY2 = ajustar_query(INSERT, "{DB}", ODB)
+    QUERY2 = ajustar_query(QUERY2, "{tipoimportacao}", TIPOIMPORTACAO)
+
+    executar_query(Connection, QUERY1)
     executar_query(Connection, QUERY2)
+
+
+
+
+    QUERY1 = ajustar_query(QUERY1, "{senhacriptografada}", SENHAVT)
 
 def ClonarTabela(BANCO_ORIGEM, BANCO_DESTINO, NOME_TABELA):
     query = str(carregar_sql('sql/CLONE-TABLE.SQL'))
@@ -33,7 +49,6 @@ def ClonarTabela(BANCO_ORIGEM, BANCO_DESTINO, NOME_TABELA):
     executar_query(Connection, query)
     print(atc(f'\n Sucesso!, a tabela "{NOME_TABELA}" foi clonada no banco "{BANCO_DESTINO}"',"GREEN","SIM"))
     pause()
-
 
 def GerarDump(banco, local_destino):
     host = Connection["host"]

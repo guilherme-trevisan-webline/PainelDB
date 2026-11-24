@@ -1,7 +1,7 @@
-from core.Functions import AlterarSenhasVotacao, AjustarLinkPageFlip, AlterarStatusSessao, ClonarBanco, ClonarTabela, GerarDump
-from core.Validations import banco_nao_existe, bancos_iguais, bancos_nao_digitados, banco_nao_digitado, tabela_nao_existe, pasta_invalida, NaoTemPermissoes
+from core.Functions import AlterarSenhasVotacao, AjustarLinkPageFlip, AlterarStatusSessao, ClonarBanco, ClonarTabela, GerarDump, LimtarImportacao
+from core.Validations import banco_nao_existe, bancos_iguais, bancos_nao_digitados, banco_nao_digitado, tabela_nao_existe, pasta_invalida, nao_tem_permissoes, ja_importou_uma_sessao
 from core.Config import Connection
-import Style
+from utils import Style
 
 atc = Style.alterar_cor
 loading = Style.loading
@@ -10,6 +10,51 @@ pause = Style.pause
 alert = Style.alert
 cls = Style.cls
 
+def LIMITAR_IMPORTACAO_POR_GRUPO(TIPOMIGRACAO=None, ODB=None):
+    if TIPOMIGRACAO:
+        pass
+    else:
+        while True:
+            cls()
+            print(atc("", "BLACK", "SIM"))
+            print(centraliza(" Tipos de banco ", "="))
+            print()
+            print(" [1] WebCamara")
+            print(" [2] WCM")
+            print(" [3] NovoWCM")
+            TIPOBANCO = input(atc("\n Qual seria o tipo de banco? (Numero): ", "BLUE", "SIM"))
+            TIPOBANCO = str(TIPOBANCO).strip().lower()
+            match TIPOBANCO:
+                case "1":
+                    print(atc("\n Banco WebCamara identificado.", "BLACK", "SIM"))
+                    TIPOMIGRACAO = 'ImportacaoExportacao'
+                    break
+                case "2":
+                    print(atc("\n Banco AntigoWCM identificado.", "BLACK", "SIM"))
+                    TIPOMIGRACAO = 'ImportacaoExportacaoWcm'
+                    break
+                case "3":
+                    print(atc("\n Banco NovoWCM identificado.", "BLACK", "SIM"))
+                    TIPOMIGRACAO = 'ImportacaoExportacaoWcmNovo'
+                    break
+                case _:
+                    alert("Insira um número válido!")
+    if not ODB:
+        while True:
+            DB = input(atc("\n Informe o nome do banco: ", "YELLOW", "SIM"))
+            if banco_nao_digitado(DB):
+                break
+            if banco_nao_existe(DB):
+                break
+            else:
+                LimtarImportacao(TIPOMIGRACAO, DB)
+                print(atc('\n Query executada com sucesso!, limitado no grupo de usuário!',"GREEN","SIM"))
+                pause()
+                break
+    else:
+        LimtarImportacao(TIPOMIGRACAO, ODB)
+
+
 def ALTERAR_STATUS_SESSAO(ODB=None):
     if not ODB:
         while True:
@@ -17,6 +62,8 @@ def ALTERAR_STATUS_SESSAO(ODB=None):
             if banco_nao_digitado(DB):
                 break
             if banco_nao_existe(DB):
+                break
+            if not ja_importou_uma_sessao(str(DB)):
                 break
             else:
                 AlterarStatusSessao(DB)
@@ -33,6 +80,8 @@ def REDEFINIR_SENHA_VOTACAO(ODB=None):
             if banco_nao_digitado(DB):
                 break
             if banco_nao_existe(DB):
+                break
+            if not ja_importou_uma_sessao(str(DB)):
                 break
             else:
                 AlterarSenhasVotacao(DB)
@@ -70,8 +119,9 @@ def PAINEL_VOTACAO(servidor):
         print(centraliza("Redefinir senhas dos vereadores       DIGITE...           [1]", " "))
         print(centraliza("Redefinir Config PageFlip             DIGITE...           [2]", " "))
         print(centraliza("Alterar status da sessão              DIGITE...           [3]", " "))
+        print(centraliza("Limitar importação                    DIGITE...           [4]", " "))
         print(atc('',"CYAN", 'NAO'))
-        print(atc(centraliza("Ajustar por completo para sessão      DIGITE...           [4]", " "), "CYAN", 'NAO'))
+        print(atc(centraliza("Ajustar por completo                  DIGITE...           [5]", " "), "CYAN", 'NAO'))
         print(atc("", "BLACK", "SIM"))
         print(centraliza("Voltar ao painel                      DIGITE...           [X]", " "))
         print(atc("", "CYAN", "SIM"))
@@ -86,12 +136,22 @@ def PAINEL_VOTACAO(servidor):
             case "3":
                 ALTERAR_STATUS_SESSAO()
             case "4":
+                LIMITAR_IMPORTACAO_POR_GRUPO()
+            case "5":
                 DB = input(atc("\n Digite o nome do banco: ", "YELLOW", "SIM"))
-                if banco_nao_digitado(DB):
+                if banco_nao_digitado(str(DB)):
                     pass
                 elif banco_nao_existe(str(DB)):
                     pass
+                elif not ja_importou_uma_sessao(str(DB)):
+                    pass
                 else:
+                    if "novowcm" in DB:
+                        LIMITAR_IMPORTACAO_POR_GRUPO("ImportacaoExportacaoWcmNovo", DB)
+                    elif "webcamara" in DB:
+                        LIMITAR_IMPORTACAO_POR_GRUPO("ImportacaoExportacao", DB)
+                    else:
+                        LIMITAR_IMPORTACAO_POR_GRUPO(None, DB)
                     REDEFINIR_SENHA_VOTACAO(DB)
                     RESETAR_PAGEFLIP(DB)
                     ALTERAR_STATUS_SESSAO(DB)
@@ -100,6 +160,7 @@ def PAINEL_VOTACAO(servidor):
                     print(atc(' [1] - Senhas redefinidas.',"GREEN","NAO"))
                     print(" [2] - Pageflip resetado.")
                     print(' [3] - Sessão "Em Andamento".')
+                    print(' [4] - Bloqueada importação de outros tipos.')
                     pause()
             case "x":
                 break
@@ -125,7 +186,7 @@ def CLONAR_DB():
             painel()
         elif banco_nao_existe(BANCO_ORIGEM):
             painel()
-        elif NaoTemPermissoes([
+        elif nao_tem_permissoes([
             'DROP',
             'CREATE',
             'SELECT',
@@ -167,7 +228,7 @@ def CLONAR_TABELA():
             painel()
         elif tabela_nao_existe(BANCO_ORIGEM, NOME_TABELA):
             painel()    
-        elif NaoTemPermissoes(['DROP', 'CREATE', 'INSERT', 'SELECT']):
+        elif nao_tem_permissoes(['DROP', 'CREATE', 'INSERT', 'SELECT']):
             painel()
         else:
             print()
@@ -195,7 +256,7 @@ def GERAR_ARQUIVO_DUMP():
             painel()
         elif banco_nao_existe(DB):
             painel()
-        elif NaoTemPermissoes(['SELECT','SHOW VIEW','TRIGGER','EVENT']):
+        elif nao_tem_permissoes(['SELECT','SHOW VIEW','TRIGGER','EVENT']):
             painel()
         else:
             print()
