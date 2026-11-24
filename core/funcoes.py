@@ -1,5 +1,5 @@
 from core.Sql import carregar_sql, executar_query, ajustar_query
-from core.Config import Connection, SENHAVT, LINKPAGE
+from core.configuracoes import Connection, SENHAVT, LINKPAGE
 from utils import Style
 import subprocess, os
 

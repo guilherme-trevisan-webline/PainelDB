@@ -1,6 +1,6 @@
-from core.Functions import AlterarSenhasVotacao, AjustarLinkPageFlip, AlterarStatusSessao, ClonarBanco, ClonarTabela, GerarDump, LimtarImportacao
-from core.Validations import banco_nao_existe, bancos_iguais, bancos_nao_digitados, banco_nao_digitado, tabela_nao_existe, pasta_invalida, nao_tem_permissoes, ja_importou_uma_sessao
-from core.Config import Connection
+from core.funcoes import AlterarSenhasVotacao, AjustarLinkPageFlip, AlterarStatusSessao, ClonarBanco, ClonarTabela, GerarDump, LimtarImportacao
+from core.Validacoes import banco_nao_existe, bancos_iguais, bancos_nao_digitados, banco_nao_digitado, tabela_nao_existe, pasta_invalida, nao_tem_permissoes, ja_importou_uma_sessao
+from core.configuracoes import Connection
 from utils import Style
 
 atc = Style.alterar_cor

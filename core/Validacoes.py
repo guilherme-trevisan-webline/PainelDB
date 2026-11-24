@@ -1,5 +1,5 @@
 from utils.Style import alert, alterar_cor as atc
-from core.Functions import Connection
+from core.funcoes import Connection
 import os, re, mysql.connector as mysql
 
 def ja_importou_uma_sessao(DB):
