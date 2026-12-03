@@ -1,6 +1,6 @@
-from core.funcoes import AlterarSenhasVotacao, AjustarLinkPageFlip, AlterarStatusSessao, ClonarBanco, ClonarTabela, GerarDump, LimtarImportacao, RegistrarFrequenciaDosVereadores
-from core.Validacoes import banco_nao_existe, bancos_iguais, bancos_nao_digitados, banco_nao_digitado, tabela_nao_existe, pasta_invalida, nao_tem_permissoes, ja_importou_uma_sessao
-from core.configuracoes import Connection
+from core.Funcoes import sobrescreverArquivo, encontrarArquivo, AlterarSenhasVotacao, AjustarLinkPageFlip, AlterarStatusSessao, ClonarBanco, ClonarTabela, GerarDump, LimtarImportacao, RegistrarFrequenciaDosVereadores
+from core.Validacoes import banco_nao_existe, bancos_iguais, bancos_nao_digitados, banco_nao_digitado, tabela_nao_existe, pasta_invalida, nao_tem_permissoes, ja_importou_uma_sessao, arquivo_existe, texto_nao_encontrado_no_arquivo
+from core.configuracoes import Connection, WEBCAMARA_REG_NOME, WEBCAMARA_ARQ_NOME, WCM_IP, WCM_REG_NOME, WCM_ARQ_NOME, WCM_PORTA, NOVOWCM_IP, NOVOWCM_REG_NOME, NOVOWCM_ARQ_NOME, NOVOWCM_PORTA, NOVOWCM_LOGIN_CRIPTOGRAFADO, NOVOWCM_SENHA_CRIPTOGRAFADO
 from utils import Style
 
 atc = Style.alterar_cor
@@ -10,18 +10,15 @@ pause = Style.pause
 alert = Style.alert
 cls = Style.cls
 
-def LIMITAR_IMPORTACAO_POR_GRUPO(TIPOMIGRACAO=None, ODB=None):
-    if TIPOMIGRACAO:
-        pass
-    else:
-        while True:
+def perguntarSistema():
+    while True:
             cls()
             print(atc("", "BLACK", "SIM"))
-            print(centraliza(" Tipos de banco ", "="))
-            print()
-            print(" [1] WebCamara")
-            print(" [2] WCM")
-            print(" [3] NovoWCM")
+            print(centraliza(" DEFINA O TIPO DE SISTEMA ", "="))
+            print(atc("", "YELLOW", "SIM"))
+            print(" - WebCamara  [1]", " ")
+            print(" - AntigoWCM  [2]", " ")
+            print(" - NovoWCM    [3]", " ")
             TIPOBANCO = input(atc("\n Qual seria o tipo de banco? (Numero): ", "BLUE", "SIM"))
             TIPOBANCO = str(TIPOBANCO).strip().lower()
             match TIPOBANCO:
@@ -39,6 +36,14 @@ def LIMITAR_IMPORTACAO_POR_GRUPO(TIPOMIGRACAO=None, ODB=None):
                     break
                 case _:
                     alert("Insira um número válido!")
+    return TIPOMIGRACAO 
+
+def LIMITAR_IMPORTACAO_POR_GRUPO(TIPOMIGRACAO=None, ODB=None):
+    if TIPOMIGRACAO:
+        pass
+    else:
+       TIPOMIGRACAO = perguntarSistema()
+
     if not ODB:
         while True:
             DB = input(atc("\n Informe o nome do banco: ", "YELLOW", "SIM"))
@@ -54,6 +59,88 @@ def LIMITAR_IMPORTACAO_POR_GRUPO(TIPOMIGRACAO=None, ODB=None):
     else:
         LimtarImportacao(TIPOMIGRACAO, ODB)
 
+def PREENCHER_CONEXAO_BANCO(versaovotacao, sistemaconexao):
+    CONEXOES_BANCO = {
+        0: {
+            # WebCamara
+            "BD_WEBCAMARA": WEBCAMARA_REG_NOME,
+            "BD_WEBCAMARA_ARQUIVOS": WEBCAMARA_ARQ_NOME,
+
+            # WCM antigo
+            "HOST_WCM": "",
+            "PORT_WCM": "",
+            "WCM_BD": "",
+            "WCM_BD_ARQUIVOS": "",
+
+            # Novo WCM
+            "HOST_WCM_NOVO": "",
+            "PORT_WCM_NOVO": "",
+            "LOGIN_WCM_NOVO": "",
+            "SENhA_WCM_NOVO": "",
+            "WCM_NOVO_BD": "",
+            "WCM_NOVO_BD_ARQUIVOS": ""
+        },
+
+        1: {
+            # WebCamara
+            "BD_WEBCAMARA": "",
+            "BD_WEBCAMARA_ARQUIVOS": "",
+
+            # WCM antigo
+            "HOST_WCM": WCM_IP,
+            "PORT_WCM": WCM_PORTA,
+            "WCM_BD": WCM_REG_NOME,
+            "WCM_BD_ARQUIVOS": WCM_ARQ_NOME,
+
+            # Novo WCM
+            "HOST_WCM_NOVO": "",
+            "PORT_WCM_NOVO": "",
+            "LOGIN_WCM_NOVO": "",
+            "SENhA_WCM_NOVO": "",
+            "WCM_NOVO_BD": "",
+            "WCM_NOVO_BD_ARQUIVOS": ""
+        },
+
+        2: {
+            # WebCamara
+            "BD_WEBCAMARA": "",
+            "BD_WEBCAMARA_ARQUIVOS": "",
+
+            # WCM antigo
+            "HOST_WCM": "",
+            "PORT_WCM": "",
+            "WCM_BD": "",
+            "WCM_BD_ARQUIVOS": "",
+
+            # Novo WCM
+            "HOST_WCM_NOVO": NOVOWCM_IP,
+            "PORT_WCM_NOVO": NOVOWCM_PORTA,
+            "LOGIN_WCM_NOVO": NOVOWCM_LOGIN_CRIPTOGRAFADO,
+            "SENhA_WCM_NOVO": NOVOWCM_SENHA_CRIPTOGRAFADO,
+            "WCM_NOVO_BD": NOVOWCM_REG_NOME,
+            "WCM_NOVO_BD_ARQUIVOS": NOVOWCM_ARQ_NOME
+        }
+    }
+
+    caminho = encontrarArquivo(str(versaovotacao))
+    
+    if not arquivo_existe(caminho):
+        return
+
+    conexoes = CONEXOES_BANCO.get(sistemaconexao)
+
+    if not conexoes:
+        return
+
+    for constante, valor in conexoes.items():
+        sobrescreverArquivo(
+            caminho,
+            TEXTOAPAGADO=f"define('{constante}', '');",
+            TEXTONOVO=f"define('{constante}', '{valor}');"
+        )
+
+    print(atc("\n Arquivo sobrescrito com sucesso! Conexão reescrita pro banco correto de homologação!","GREEN","SIM"))
+    pause()
 
 def ALTERAR_STATUS_SESSAO(ODB=None):
     if not ODB:
@@ -132,15 +219,16 @@ def PAINEL_VOTACAO(servidor):
         print()
         print(centraliza(" PAINEL VOTAÇÃO (DEFINA OQUE DESEJA) ", "="))
         print(atc("", "CYAN", "SIM"))
-        print(centraliza("Redefinir Config PageFlip             DIGITE...           [1]", " "))
-        print(centraliza("Limitar importação                    DIGITE...           [2]", " "))
+        print(centraliza("Redefinir conexão do banco            DIGITE...           [1]", " "))
+        print(centraliza("Redefinir Config PageFlip             DIGITE...           [2]", " "))
+        print(centraliza("Limitar importação                    DIGITE...           [3]", " "))
         print(atc('',"CYAN", 'NAO'))
-        print(centraliza("Alterar status da sessão              DIGITE...           [3]", " "))
-        print(centraliza("Redefinir senhas dos vereadores       DIGITE...           [4]", " "))
-        print(centraliza("Preencher registro de frequencias     DIGITE...           [5]", " "))
+        print(centraliza("Alterar status da sessão              DIGITE...           [4]", " "))
+        print(centraliza("Redefinir senhas dos vereadores       DIGITE...           [5]", " "))
+        print(centraliza("Preencher registro de frequencias     DIGITE...           [6]", " "))
         print(atc('',"YELLOW", 'NAO'))
 
-        print(centraliza("Ajustar por completo                  DIGITE...           [6]", " "))
+        print(centraliza("Ajustar por completo                  DIGITE...           [7]", " "))
         print(atc("", "BLACK", "SIM"))
         print(centraliza("Voltar ao painel                      DIGITE...           [X]", " "))
         print(atc("", "CYAN", "SIM"))
@@ -149,16 +237,28 @@ def PAINEL_VOTACAO(servidor):
         resposta = input("> ")
         match str(resposta).strip().lower():
             case "1":
-                RESETAR_PAGEFLIP()
+                versaovotacao = input(atc("\n Digite a versão do votação: ", "YELLOW", "SIM"))
+                caminho = encontrarArquivo(str(versaovotacao))
+                if arquivo_existe(caminho):
+                    TIPOMIGRACAO = perguntarSistema()
+                    match TIPOMIGRACAO:
+                        case "ImportacaoExportacao":
+                            PREENCHER_CONEXAO_BANCO(versaovotacao, 0)
+                        case "ImportacaoExportacaoWcm":
+                            PREENCHER_CONEXAO_BANCO(versaovotacao, 1)
+                        case _:
+                            PREENCHER_CONEXAO_BANCO(versaovotacao, 2)
             case "2":
-                LIMITAR_IMPORTACAO_POR_GRUPO()
+                RESETAR_PAGEFLIP()
             case "3":
-                ALTERAR_STATUS_SESSAO()
+                LIMITAR_IMPORTACAO_POR_GRUPO()
             case "4":
-                REDEFINIR_SENHA_VOTACAO()
+                ALTERAR_STATUS_SESSAO()
             case "5":
-                PREENCHER_REGISTRO_FREQUENCIA()
+                REDEFINIR_SENHA_VOTACAO()
             case "6":
+                PREENCHER_REGISTRO_FREQUENCIA()
+            case "7":
                 DB = input(atc("\n Digite o nome do banco: ", "YELLOW", "SIM"))
                 if banco_nao_digitado(str(DB)):
                     pass

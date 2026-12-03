@@ -1,5 +1,6 @@
 from utils.Style import alert, alterar_cor as atc
-from core.funcoes import Connection
+from core.Funcoes import Connection
+from pathlib import Path
 import os, re, mysql.connector as mysql
 
 def ja_importou_uma_sessao(DB):
@@ -155,3 +156,21 @@ def pasta_invalida(PASTA):
         return True
     return False
 
+def arquivo_existe(CAMINHO):
+    arquivo = Path(CAMINHO)
+    
+    caminhobase = str(arquivo).split('\sistema_votacao')
+    votacao = caminhobase[1]
+    votacao = "sistema_votacao" + votacao.split("\libraries")[0]
+    caminhobase = caminhobase[0]
+
+    if not arquivo.exists():
+        alert(f' Erro!, o arquivo não foi encontrado ou o caminho descrito está errado!\n\n  Caminho base....... {caminhobase}\n  Versão procurada... {votacao}\n')
+        return False
+    return True
+
+def texto_nao_encontrado_no_arquivo(CAMINHO, TEXTOPROCURADO):
+    conteudo = CAMINHO.read_text(encoding="utf-8")
+    if TEXTOPROCURADO not in conteudo:
+        print("O texto informado não foi encontrado no arquivo.")
+        return True

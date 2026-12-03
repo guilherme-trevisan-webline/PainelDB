@@ -1,11 +1,45 @@
 from core.Sql import carregar_sql, executar_query, ajustar_query
-from core.configuracoes import Connection, SENHAVT, LINKPAGE
+from core.configuracoes import Connection, SENHAVT, LINKPAGE, PASTABASEVT
 from utils import Style
-import subprocess, os
+from pathlib import Path
+import subprocess, os, re
 
 atc = Style.alterar_cor
 pause = Style.pause
 
+def encontrarArquivo(versaovotacao):
+    votacao = f"sistema_votacao_{versaovotacao}_encriptado"
+    pastabase = PASTABASEVT + f"\{votacao}\libraries\defines\define_conexao.php"
+    arquivo = Path(rf"{pastabase}")
+    return arquivo
+
+def sobrescreverArquivo(caminho, TEXTOAPAGADO, TEXTONOVO):
+    constante = re.search(
+        r"define\s*\(\s*['\"]([^'\"]+)['\"]",
+        TEXTOAPAGADO
+    ).group(1)
+
+    padrao = (
+        rf"define\s*\(\s*['\"]{re.escape(constante)}['\"]"
+        rf"\s*,\s*['\"][^'\"]*['\"]\s*\)\s*;"
+    )
+
+    with open(caminho, "r", encoding="utf-8") as arquivo:
+        conteudo = arquivo.read()
+
+    conteudo, quantidade = re.subn(
+        padrao,
+        TEXTONOVO,
+        conteudo,
+        count=1
+    )
+
+    if quantidade == 0:
+        return False
+
+    with open(caminho, "w", encoding="utf-8") as arquivo:
+        arquivo.write(conteudo)
+    return True
 
 def AjustarLinkPageFlip(ODB=None):
     UPDATE = str(carregar_sql('sql/UPDATE-LINK-PAGEFLIP.sql'))
