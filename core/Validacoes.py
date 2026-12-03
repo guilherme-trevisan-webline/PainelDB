@@ -156,6 +156,15 @@ def pasta_invalida(PASTA):
         return True
     return False
 
+def arquivo_dump_valido(caminho):
+    if not caminho:
+        alert(' Você precisa digitar o caminho do dump!')
+        return False
+    elif not os.path.isfile(caminho):
+        alert(' Digite um caminho que seja valido!')
+        return False
+    return True
+
 def arquivo_existe(CAMINHO):
     arquivo = Path(CAMINHO)
     

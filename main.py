@@ -1,5 +1,5 @@
-from core.Funcoes import sobrescreverArquivo, encontrarArquivo, AlterarSenhasVotacao, AjustarLinkPageFlip, AlterarStatusSessao, ClonarBanco, ClonarTabela, GerarDump, LimtarImportacao, RegistrarFrequenciaDosVereadores
-from core.Validacoes import banco_nao_existe, bancos_iguais, bancos_nao_digitados, banco_nao_digitado, tabela_nao_existe, pasta_invalida, nao_tem_permissoes, ja_importou_uma_sessao, arquivo_existe, texto_nao_encontrado_no_arquivo
+from core.Funcoes import ExtrairDump, sobrescreverArquivo, encontrarArquivo, AlterarSenhasVotacao, AjustarLinkPageFlip, AlterarStatusSessao, ClonarBanco, ClonarTabela, GerarDump, LimtarImportacao, RegistrarFrequenciaDosVereadores
+from core.Validacoes import arquivo_dump_valido, banco_nao_existe, bancos_iguais, bancos_nao_digitados, banco_nao_digitado, tabela_nao_existe, pasta_invalida, nao_tem_permissoes, ja_importou_uma_sessao, arquivo_existe, texto_nao_encontrado_no_arquivo
 from core.configuracoes import Connection, WEBCAMARA_REG_NOME, WEBCAMARA_ARQ_NOME, WCM_IP, WCM_REG_NOME, WCM_ARQ_NOME, WCM_PORTA, NOVOWCM_IP, NOVOWCM_REG_NOME, NOVOWCM_ARQ_NOME, NOVOWCM_PORTA, NOVOWCM_LOGIN_CRIPTOGRAFADO, NOVOWCM_SENHA_CRIPTOGRAFADO
 from utils import Style
 
@@ -362,7 +362,7 @@ def GERAR_ARQUIVO_DUMP():
     while True:
         cls()
         print(atc("", "BLUE", "SIM"))
-        print(centraliza(" GERAÇÃO DE ARQUIVO .SQL COM BANCO D SERVIDOR ", "="))
+        print(centraliza(" GERAÇÃO DE ARQUIVO .SQL COM BANCO DO SERVIDOR ", "="))
         print(atc("", "BLACK", "SIM"))
         print(centraliza(" Informe o nome do banco que deseja gerar o dump e o ", " "))
         print(centraliza(" local que deseja gerar o dump", " "))
@@ -385,6 +385,40 @@ def GERAR_ARQUIVO_DUMP():
             GerarDump(DB, PASTA)
             break
 
+def COLETAR_DUMP():
+    while True:
+        cls()
+        print(atc("", "BLUE", "SIM"))
+        print(centraliza(" COLETA DE DUMP LOCAL PARA CLONAGEM ", "="))
+        print(atc("", "BLACK", "SIM"))
+        print(centraliza(" Informe o nome do banco que deseja criar no servidor ", " "))
+        print(centraliza(" e o local que será coletado e lido o arquivo dump", " "))
+        print("\n")
+        DB = input(atc(" Nome do banco gerado [SERVIDOR]: ", "BLUE", "SIM")).strip().lower()
+        CAMINHO_DUMP = input(atc(" Caminho pasta do arquivo [DUMP]: ", "YELLOW", "SIM")).strip().lower()
+        # print("")
+        if banco_nao_digitado(DB):
+            painel()
+        elif not arquivo_dump_valido(CAMINHO_DUMP):
+            painel()
+        elif nao_tem_permissoes([
+            'DROP',
+            'CREATE',
+            'SELECT',
+            'INSERT',
+            'ALTER',
+            'INDEX',
+            'TRIGGER',
+            'EVENT',
+            'CREATE VIEW',
+            'SHOW VIEW']):
+            painel()
+        else:
+            print()
+            loading(" Iniciando clonagem do arquivo dump no servidor")
+            ExtrairDump(CAMINHO_DUMP, DB)
+            break
+
 
 def painel(servidor=str(Connection["host"])):
     while True:
@@ -397,8 +431,9 @@ def painel(servidor=str(Connection["host"])):
         print(centraliza("Clonar um banco a partir de outro        DIGITE...           [1]", " "))
         print(centraliza("Clonar uma tabela de outro banco         DIGITE...           [2]", " "))
         print(atc(centraliza("Gerar um arquivo dump de um banco        DIGITE...           [3]", " "), "BLACK", "SIM"))
+        print(atc(centraliza("Extrair um arquivo dump e gerar banco    DIGITE...           [4]", " "), "BLACK", "SIM"))
         print(atc("", "YELLOW", "NAO"))
-        print(centraliza("Acessar painel Votação                   DIGITE...           [4]", " "))
+        print(centraliza("Acessar painel Votação                   DIGITE...           [5]", " "))
         print(atc("", "BLACK", "SIM"))
         print(centraliza("Fechar painel                            DIGITE...           [X]", " "))
         print(atc("", "BLUE", "SIM"))
@@ -416,6 +451,8 @@ def painel(servidor=str(Connection["host"])):
             case "3":
                 GERAR_ARQUIVO_DUMP()
             case "4":
+                COLETAR_DUMP()
+            case "5":
                 PAINEL_VOTACAO(servidor=str(Connection["host"]))
             case _:
                 pass

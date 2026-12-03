@@ -200,3 +200,96 @@ def ClonarBanco(banco_origem, banco_destino):
         "SIM"
     ))
     pause()
+
+def ExtrairDump(arquivo_dump, banco_destino):
+    
+    host = Connection["host"]
+    port = Connection["port"]
+    user = Connection["user"]
+    password = Connection["password"]
+
+    MAX_PACKET = "1G" # espaço máximo permitido para clonagem
+
+    arquivo_dump = Path(arquivo_dump)
+
+    if not arquivo_dump.exists():
+        print(atc(
+            f'\n Arquivo não encontrado!',
+            "RED",
+            "SIM"
+        ))
+        pause()
+        return False
+
+    if arquivo_dump.suffix.lower() != ".sql":
+        print(atc(
+            "\n O arquivo informado não é um dump SQL válido!",
+            "RED",
+            "SIM"
+        ))
+        pause()
+        return False
+
+    try:
+        # Apaga e recria o banco de destino
+        subprocess.run(
+            [
+                "mysql",
+                f"-h{host}",
+                f"-P{port}",
+                f"-u{user}",
+                f"-p{password}",
+                f"--max_allowed_packet={MAX_PACKET}",
+                "-e",
+                f"DROP DATABASE IF EXISTS `{banco_destino}`; "
+                f"CREATE DATABASE `{banco_destino}`"
+            ],
+            check=True
+        )
+
+        # Restaura o dump local diretamente no servidor
+        with open(arquivo_dump, "rb") as dump:
+            subprocess.run(
+                [
+                    "mysql",
+                    f"-h{host}",
+                    f"-P{port}",
+                    f"-u{user}",
+                    f"-p{password}",
+                    f"--max_allowed_packet={MAX_PACKET}",
+                    banco_destino
+                ],
+                stdin=dump,
+                check=True
+            )
+
+        print(atc(
+            f'\n O banco "{banco_destino}" foi restaurado com sucesso!',
+            "GREEN",
+            "SIM"
+        ))
+
+        pause()
+        return True
+
+    except subprocess.CalledProcessError as erro:
+        print(atc(
+            "\n Erro durante a restauração do dump!",
+            "RED",
+            "SIM"
+        ))
+        print(f"Erro encontrado: {erro}")
+
+        pause()
+        return False
+
+    except Exception as erro:
+        print(atc(
+            "\n Não foi possível restaurar o dump!",
+            "RED",
+            "SIM"
+        ))
+        print(f"Erro encontrado: {erro}")
+
+        pause()
+        return False
